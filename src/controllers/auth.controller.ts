@@ -4,7 +4,11 @@ import createHttpError from "http-errors";
 import { randomBytes } from "node:crypto";
 import type { Request, Response } from "express";
 import prisma from "../../prisma/client.ts";
-import type { RegisterBody, LoginBody } from "../validators/auth.validator.ts";
+import type {
+  RegisterBody,
+  LoginBody,
+  RefreshBody,
+} from "../validators/auth.validator.ts";
 
 const createTokens = async (userId: number) => {
   const accessToken = jwt.sign(
@@ -103,6 +107,46 @@ export const login = async (req: Request<{}, {}, LoginBody>, res: Response) => {
       email: user.email,
       name: user.name,
     },
+    accessToken: tokens.accessToken,
+    refreshToken: tokens.refreshToken,
+  });
+};
+
+export const refresh = async (
+  req: Request<{}, {}, RefreshBody>,
+  res: Response,
+) => {
+  const { refreshToken } = req.body;
+
+  try {
+    const decoded = jwt.verify(refreshToken, process.env.JWT_SECRET!);
+
+    if (typeof decoded === "string" || decoded.type !== "refresh") {
+      throw createHttpError(401, "Invalid refresh token");
+    }
+  } catch (error) {
+    throw createHttpError(401, "Invalid refresh token");
+  }
+
+  const storedToken = await prisma.refreshToken.findUnique({
+    where: { token: refreshToken },
+  });
+
+  if (!storedToken) {
+    throw createHttpError(401, "Invalid refresh token");
+  }
+
+  const deleted = await prisma.refreshToken.deleteMany({
+    where: { id: storedToken.id },
+  });
+
+  if (deleted.count === 0) {
+    throw createHttpError(401, "Invalid refresh token");
+  }
+
+  const tokens = await createTokens(storedToken.userId);
+
+  res.status(200).json({
     accessToken: tokens.accessToken,
     refreshToken: tokens.refreshToken,
   });
