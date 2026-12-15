@@ -151,3 +151,34 @@ export const refresh = async (
     refreshToken: tokens.refreshToken,
   });
 };
+
+export const logout = async (req: Request, res: Response) => {
+  const userId = Number(req.user!.sub);
+
+  await prisma.refreshToken.deleteMany({
+    where: { userId },
+  });
+
+  res.status(204).end();
+};
+
+export const me = async (req: Request, res: Response) => {
+  const userId = Number(req.user!.sub);
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      username: true,
+      email: true,
+      name: true,
+      createdAt: true,
+    },
+  });
+
+  if (!user) {
+    throw createHttpError(404, "User not found");
+  }
+
+  res.status(200).json(user);
+};
