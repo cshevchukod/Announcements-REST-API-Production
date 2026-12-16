@@ -29,3 +29,85 @@ export const RefreshSchema = registry.register(
 export type RegisterBody = z.infer<typeof RegisterSchema>;
 export type LoginBody = z.infer<typeof LoginSchema>;
 export type RefreshBody = z.infer<typeof RefreshSchema>;
+
+registry.registerPath({
+  method: "post",
+  path: "/auth/register",
+  tags: ["Auth"],
+  summary: "Register a new user",
+  request: {
+    body: {
+      content: {
+        "application/json": { schema: RegisterSchema },
+      },
+    },
+  },
+  responses: {
+    201: { description: "User registered successfully" },
+    409: { description: "Username or email already taken" },
+    422: { description: "Validation failed" },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/auth/login",
+  tags: ["Auth"],
+  summary: "Login user",
+  request: {
+    body: {
+      content: {
+        "application/json": { schema: LoginSchema },
+      },
+    },
+  },
+  responses: {
+    200: { description: "Logged in successfully" },
+    401: { description: "Invalid credentials" },
+    422: { description: "Validation failed" },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/auth/refresh",
+  tags: ["Auth"],
+  summary: "Refresh token pair",
+  request: {
+    body: {
+      content: {
+        "application/json": { schema: RefreshSchema },
+      },
+    },
+  },
+  responses: {
+    200: { description: "Tokens refreshed successfully" },
+    401: { description: "Invalid refresh token" },
+    422: { description: "Validation failed" },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/auth/logout",
+  tags: ["Auth"],
+  summary: "Logout user",
+  security: [{ bearerAuth: [] }],
+  responses: {
+    204: { description: "Logged out successfully" },
+    401: { description: "Authentication required" },
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/auth/me",
+  tags: ["Auth"],
+  summary: "Get current user profile",
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: { description: "User profile retrieved successfully" },
+    401: { description: "Authentication required" },
+    404: { description: "User not found" },
+  },
+});
