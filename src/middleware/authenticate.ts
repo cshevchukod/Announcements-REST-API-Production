@@ -10,7 +10,7 @@ declare global {
   }
 }
 
-const authenticate = (req: Request, res: Response, next: NextFunction) => {
+const authenticate = (req: Request<{}>, res: Response, next: NextFunction) => {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith("Bearer ")) {

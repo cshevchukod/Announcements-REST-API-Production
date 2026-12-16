@@ -1,7 +1,27 @@
 import { Router } from "express";
-import { getAllAnnouncements } from "../controllers/announcements.controller.ts";
-import { validateQuery } from "../middleware/validate.ts";
-import { GetAnnouncementsQuerySchema } from "../validators/announcements.validator.ts";
+
+import {
+  getAllAnnouncements,
+  getAnnouncementById,
+  createAnnouncement,
+  updateAnnouncement,
+  deleteAnnouncement,
+} from "../controllers/announcements.controller.ts";
+
+import authenticate from "../middleware/authenticate.ts";
+
+import {
+  validateBody,
+  validateParams,
+  validateQuery,
+} from "../middleware/validate.ts";
+
+import {
+  AnnouncementParamsSchema,
+  CreateAnnouncementSchema,
+  UpdateAnnouncementSchema,
+  GetAnnouncementsQuerySchema,
+} from "../validators/announcements.validator.ts";
 
 const router = Router();
 
@@ -9,6 +29,34 @@ router.get(
   "/",
   validateQuery(GetAnnouncementsQuerySchema),
   getAllAnnouncements,
+);
+
+router.get(
+  "/:id",
+  validateParams(AnnouncementParamsSchema),
+  getAnnouncementById,
+);
+
+router.post(
+  "/",
+  authenticate,
+  validateBody(CreateAnnouncementSchema),
+  createAnnouncement,
+);
+
+router.patch(
+  "/:id",
+  authenticate,
+  validateParams(AnnouncementParamsSchema),
+  validateBody(UpdateAnnouncementSchema),
+  updateAnnouncement,
+);
+
+router.delete(
+  "/:id",
+  authenticate,
+  validateParams(AnnouncementParamsSchema),
+  deleteAnnouncement,
 );
 
 export default router;
