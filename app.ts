@@ -6,12 +6,16 @@ import cookieParser from "cookie-parser";
 import { generateOpenApiDocument } from "./src/openapi.ts";
 import authRoutes from "./src/routes/auth.routes.ts";
 
+import announcementsRoutes from "./src/routes/announcements.routes.ts";
+
 const app = express();
 
 app.use(express.json());
 app.use(cookieParser());
 
 app.use("/auth", authRoutes);
+
+app.use("/announcements", announcementsRoutes);
 
 const openApiDocument = generateOpenApiDocument();
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
