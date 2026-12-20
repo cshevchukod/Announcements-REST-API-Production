@@ -23,6 +23,8 @@ import {
   GetAnnouncementsQuerySchema,
 } from "../validators/announcements.validator.ts";
 
+import upload, { cleanupUpload } from "../middleware/upload.ts";
+
 const router = Router();
 
 router.get(
@@ -40,6 +42,8 @@ router.get(
 router.post(
   "/",
   authenticate,
+  upload.single("image"),
+  cleanupUpload,
   validateBody(CreateAnnouncementSchema),
   createAnnouncement,
 );
@@ -48,6 +52,8 @@ router.patch(
   "/:id",
   authenticate,
   validateParams(AnnouncementParamsSchema),
+  upload.single("image"),
+  cleanupUpload,
   validateBody(UpdateAnnouncementSchema),
   updateAnnouncement,
 );

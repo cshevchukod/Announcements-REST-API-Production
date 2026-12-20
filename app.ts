@@ -8,7 +8,37 @@ import authRoutes from "./src/routes/auth.routes.ts";
 
 import announcementsRoutes from "./src/routes/announcements.routes.ts";
 
+import helmet from "helmet";
+
+import "dotenv/config";
+import cors from "cors";
+import createHttpError from "http-errors";
+
+import { pinoHttp } from "pino-http";
+import logger from "./src/logger.ts";
+
 const app = express();
+
+app.use(pinoHttp({ logger }));
+
+app.use(helmet());
+
+const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      callback(createHttpError(403, "Origin not allowed by CORS"));
+    },
+  }),
+);
 
 app.use(express.json());
 app.use(cookieParser());
@@ -27,8 +57,6 @@ app.use((_req: Request, res: Response) => {
 
 // Error handling middleware
 app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-  console.error(err);
-
   if (err.type === "entity.parse.failed") {
     return res.status(400).json({
       error: "Validation failed",
@@ -54,13 +82,14 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     return res.status(400).json({ error: "Foreign key constraint failed" });
   }
 
+  logger.error({ err }, "Unhandled server error");
   res.status(500).json({ error: "Internal server error" });
 });
 
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT ?? 3000);
 
 app.listen(PORT, () => {
-  console.log(
+  logger.info(
     `Server is running on port ${PORT}: http://localhost:${PORT}/api-docs`,
   );
 });

@@ -26,6 +26,40 @@ export const RefreshSchema = registry.register(
   }),
 );
 
+export const UserResponseSchema = registry.register(
+  "UserResponse",
+  z.object({
+    id: z.number().int(),
+    username: z.string(),
+    email: z.email(),
+    name: z.string(),
+  }),
+);
+
+const TokensResponseSchema = registry.register(
+  "TokensResponse",
+  z.object({
+    accessToken: z.string(),
+    refreshToken: z.string(),
+  }),
+);
+
+const AuthResponseSchema = registry.register(
+  "AuthResponse",
+  z.object({
+    user: UserResponseSchema,
+    ...TokensResponseSchema.shape,
+  }),
+);
+
+const ProfileResponseSchema = registry.register(
+  "ProfileResponse",
+  z.object({
+    ...UserResponseSchema.shape,
+    createdAt: z.string().openapi({ format: "date-time" }),
+  }),
+);
+
 export type RegisterBody = z.infer<typeof RegisterSchema>;
 export type LoginBody = z.infer<typeof LoginSchema>;
 export type RefreshBody = z.infer<typeof RefreshSchema>;
@@ -43,9 +77,15 @@ registry.registerPath({
     },
   },
   responses: {
-    201: { description: "User registered successfully" },
+    201: {
+      description: "User registered successfully",
+      content: {
+        "application/json": { schema: AuthResponseSchema },
+      },
+    },
     409: { description: "Username or email already taken" },
     422: { description: "Validation failed" },
+    429: { description: "Too many requests, please try again later" },
   },
 });
 
@@ -62,9 +102,15 @@ registry.registerPath({
     },
   },
   responses: {
-    200: { description: "Logged in successfully" },
+    200: {
+      description: "Logged in successfully",
+      content: {
+        "application/json": { schema: AuthResponseSchema },
+      },
+    },
     401: { description: "Invalid credentials" },
     422: { description: "Validation failed" },
+    429: { description: "Too many requests, please try again later" },
   },
 });
 
@@ -81,9 +127,15 @@ registry.registerPath({
     },
   },
   responses: {
-    200: { description: "Tokens refreshed successfully" },
+    200: {
+      description: "Tokens refreshed successfully",
+      content: {
+        "application/json": { schema: TokensResponseSchema },
+      },
+    },
     401: { description: "Invalid refresh token" },
     422: { description: "Validation failed" },
+    429: { description: "Too many requests, please try again later" },
   },
 });
 
@@ -96,6 +148,7 @@ registry.registerPath({
   responses: {
     204: { description: "Logged out successfully" },
     401: { description: "Authentication required" },
+    429: { description: "Too many requests, please try again later" },
   },
 });
 
@@ -106,8 +159,14 @@ registry.registerPath({
   summary: "Get current user profile",
   security: [{ bearerAuth: [] }],
   responses: {
-    200: { description: "User profile retrieved successfully" },
+    200: {
+      description: "User profile retrieved successfully",
+      content: {
+        "application/json": { schema: ProfileResponseSchema },
+      },
+    },
     401: { description: "Authentication required" },
     404: { description: "User not found" },
+    429: { description: "Too many requests, please try again later" },
   },
 });

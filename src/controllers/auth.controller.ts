@@ -10,6 +10,8 @@ import type {
   RefreshBody,
 } from "../validators/auth.validator.ts";
 
+import logger from "../logger.ts";
+
 const createTokens = async (userId: number) => {
   const accessToken = jwt.sign(
     { sub: String(userId), type: "access" },
@@ -65,6 +67,8 @@ export const register = async (
 
   const tokens = await createTokens(user.id);
 
+  logger.info({ userId: user.id }, "User registered");
+
   res.status(201).json({
     user: {
       id: user.id,
@@ -99,6 +103,8 @@ export const login = async (req: Request<{}, {}, LoginBody>, res: Response) => {
   });
 
   const tokens = await createTokens(user.id);
+
+  logger.info({ userId: user.id }, "User logged in");
 
   res.status(200).json({
     user: {

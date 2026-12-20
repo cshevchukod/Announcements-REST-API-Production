@@ -14,7 +14,17 @@ import {
   RefreshSchema,
 } from "../validators/auth.validator.ts";
 
+import { rateLimit } from "express-rate-limit";
+
 const router = Router();
+
+router.use(
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    message: { error: "Too many requests, please try again later" },
+  }),
+);
 
 router.post("/register", validateBody(RegisterSchema), register);
 router.post("/login", validateBody(LoginSchema), login);

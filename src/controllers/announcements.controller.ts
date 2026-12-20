@@ -1,6 +1,8 @@
+import "dotenv/config";
 import type { Request, Response } from "express";
 import type { Prisma } from "../../generated/prisma/client.ts";
 import createHttpError from "http-errors";
+import { v2 as cloudinary } from "cloudinary";
 import prisma from "../../prisma/client.ts";
 
 import type {
@@ -10,12 +12,22 @@ import type {
   UpdateAnnouncementBody,
 } from "../validators/announcements.validator.ts";
 
+import logger from "../logger.ts";
+import { removeTemporaryFile } from "../middleware/upload.ts";
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+});
+
 const announcementSelect = {
   id: true,
   title: true,
   description: true,
   price: true,
   category: true,
+  imageUrl: true,
   createdAt: true,
   updatedAt: true,
   user: {
@@ -27,6 +39,22 @@ const announcementSelect = {
     },
   },
 } as const;
+
+const uploadPhoto = async (req: Pick<Request, "file">) => {
+  if (!req.file) return null;
+
+  try {
+    const result = await cloudinary.uploader.upload(req.file.path, {
+      folder: "announcements",
+    });
+
+    logger.info({ imageUrl: result.secure_url }, "Photo uploaded");
+
+    return result.secure_url;
+  } finally {
+    await removeTemporaryFile(req);
+  }
+};
 
 export const getAllAnnouncements = async (
   req: Request,
@@ -76,7 +104,7 @@ export const getAnnouncementById = async (
   req: Request<AnnouncementParams>,
   res: Response,
 ) => {
-  const { id } = req.params;
+  const id = Number(req.params.id);
 
   const announcement = await prisma.announcement.findUnique({
     where: { id },
@@ -97,6 +125,8 @@ export const createAnnouncement = async (
   const { title, description, price, category } = req.body;
   const userId = Number(req.user!.sub);
 
+  const imageUrl = await uploadPhoto(req);
+
   const announcement = await prisma.announcement.create({
     data: {
       title,
@@ -104,9 +134,15 @@ export const createAnnouncement = async (
       price,
       category,
       userId,
+      imageUrl,
     },
     select: announcementSelect,
   });
+
+  logger.info(
+    { announcementId: announcement.id, userId },
+    "Announcement created",
+  );
 
   res.status(201).json(announcement);
 };
@@ -115,7 +151,14 @@ export const updateAnnouncement = async (
   req: Request<AnnouncementParams, {}, UpdateAnnouncementBody>,
   res: Response,
 ) => {
-  const { id } = req.params;
+  const id = Number(req.params.id);
+
+  if (!req.file && Object.keys(req.body).length === 0) {
+    return res.status(422).json({
+      error: "Validation failed",
+      details: ["At least one field must be provided"],
+    });
+  }
 
   const announcement = await prisma.announcement.findUnique({
     where: { id },
@@ -129,9 +172,17 @@ export const updateAnnouncement = async (
     throw createHttpError(403, "Access denied");
   }
 
+  const data: Prisma.AnnouncementUpdateInput = {
+    ...req.body,
+  };
+
+  if (req.file) {
+    data.imageUrl = await uploadPhoto(req);
+  }
+
   const updated = await prisma.announcement.update({
     where: { id },
-    data: req.body,
+    data,
     select: announcementSelect,
   });
 
@@ -142,7 +193,7 @@ export const deleteAnnouncement = async (
   req: Request<AnnouncementParams>,
   res: Response,
 ) => {
-  const { id } = req.params;
+  const id = Number(req.params.id);
 
   const announcement = await prisma.announcement.findUnique({
     where: { id },
