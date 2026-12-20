@@ -202,7 +202,7 @@ registry.registerPath({
   },
   responses: {
     204: { description: "Announcement deleted successfully" },
-    400: { description: "Invalid parameters" },
+    400: { description: "Invalid file type, size or field" },
     401: { description: "Authentication required" },
     403: { description: "Access denied" },
     404: { description: "Announcement not found" },
