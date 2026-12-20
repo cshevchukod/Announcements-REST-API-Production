@@ -1,17 +1,12 @@
 import { z } from "zod";
 import type { Request, Response, NextFunction } from "express";
 
-import { unlink } from "node:fs/promises";
-
 export const validateBody =
   <T extends z.ZodTypeAny>(schema: T) =>
   (req: Request<{}, {}, z.infer<T>>, res: Response, next: NextFunction) => {
     const result = schema.safeParse(req.body);
 
     if (!result.success) {
-      if (req.file) {
-        void unlink(req.file.path).catch(() => {});
-      }
       const flattened = z.flattenError(result.error);
 
       return res.status(422).json({

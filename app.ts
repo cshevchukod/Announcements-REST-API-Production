@@ -17,6 +17,8 @@ import createHttpError from "http-errors";
 import { pinoHttp } from "pino-http";
 import logger from "./src/logger.ts";
 
+import multer from "multer";
+
 const app = express();
 
 app.use(pinoHttp({ logger }));
@@ -57,13 +59,20 @@ app.use((_req: Request, res: Response) => {
 
 // Error handling middleware
 app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-  if (err.type === "entity.parse.failed") {
-    return res.status(400).json({
-      error: "Validation failed",
-      details: {
-        body: ["Invalid JSON format in request body"],
-      },
-    });
+  if (err instanceof multer.MulterError) {
+    if (err.code === "LIMIT_FILE_SIZE") {
+      return res.status(400).json({
+        error: "File is too large. Maximum size is 5 MB",
+      });
+    }
+
+    if (err.code === "LIMIT_UNEXPECTED_FILE") {
+      return res.status(400).json({
+        error: "Unexpected file field",
+      });
+    }
+
+    return res.status(400).json({ error: err.message });
   }
 
   if (err.status && err.status >= 400 && err.status < 500) {
